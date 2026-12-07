@@ -1,0 +1,77 @@
+pipeline {
+    agent any
+
+    environment {
+        AWS_REGION = 'ap-south-1'
+        AWS_ACCOUNT_ID = '559124823674'
+        ECR_REPOSITORY = 'icloudems-laravel'
+        ASG_NAME = 'ERP-Web-ASG'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    sh '''
+                        docker build \
+                        -f docker/Dockerfile \
+                        -t $ECR_REPOSITORY:$GIT_COMMIT .
+                    '''
+                }
+            }
+        }
+
+        stage('Login to AWS ECR') {
+            steps {
+                sh '''
+                    aws ecr get-login-password \
+                    --region $AWS_REGION | \
+                    docker login \
+                    --username AWS \
+                    --password-stdin \
+                    $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+                '''
+            }
+        }
+
+        stage('Push Image to ECR') {
+            steps {
+                sh '''
+                    docker tag $ECR_REPOSITORY:$GIT_COMMIT \
+                    $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:$GIT_COMMIT
+
+                    docker push \
+                    $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:$GIT_COMMIT
+                '''
+            }
+        }
+
+        stage('Deploy Application') {
+            steps {
+                sh '''
+                    aws autoscaling start-instance-refresh \
+                    --auto-scaling-group-name $ASG_NAME \
+                    --region $AWS_REGION \
+                    --preferences '{"MinHealthyPercentage":90,"InstanceWarmup":300}'
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Laravel deployment pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Please check Jenkins console output.'
+        }
+    }
+}
