@@ -28,7 +28,7 @@ RUN chown -R www-data:www-data storage bootstrap/cache
 # Clear old Laravel package cache
 RUN rm -f bootstrap/cache/packages.php bootstrap/cache/services.php \
     && php artisan package:discover --ansi
-
+USER www-data
 EXPOSE 9000
 
 CMD ["php-fpm"]

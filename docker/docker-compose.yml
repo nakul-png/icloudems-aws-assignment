@@ -15,23 +15,25 @@ services:
       DB_USERNAME: erpuser
       DB_PASSWORD: erppassword
       REDIS_HOST: redis
-      SESSION_DRIVER: file  
+      SESSION_DRIVER: file
+      APP_KEY: ${APP_KEY}
+      APP_ENV: local
 
     depends_on:
       - mysql
       - redis
 
   nginx:
-    image: nginx:alpine
+    build:
+      context: ..
+      dockerfile: docker/nginx.Dockerfile
+
+    image: icloudems-nginx:test
 
     container_name: laravel-nginx
 
     ports:
       - "8080:80"
-
-    volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ../app:/var/www/html:ro
 
     depends_on:
       - app
