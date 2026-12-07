@@ -1,0 +1,28 @@
+name: Laravel CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Laravel Docker image
+        run: |
+          docker build -f docker/Dockerfile -t icloudems-laravel:latest .
+
+      - name: Validate Docker Compose
+        run: |
+          docker compose -f docker/docker-compose.yml config -q
+
+      - name: CI completed
+        run: echo "Laravel CI pipeline completed successfully"
